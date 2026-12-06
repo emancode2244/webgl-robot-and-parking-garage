@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشروع الجرافيك - روبوت WebGL</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background-color: #111827;
+      color: #f3f4f6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: #1f2937;
+      border-bottom: 1px solid #374151;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    header p {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-text {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background-color: #064e3b;
+      color: #a7f3d0;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid #4b5563;
+      background-color: #374151;
+      color: #f9fafb;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      transition: background-color 0.15s;
+    }
+
+    button:hover {
+      background-color: #4b5563;
+    }
+
+    button.active {
+      background-color: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+    }
+
+    .canvas-section {
+      flex: 1;
+      position: relative;
+      min-height: 400px;
+      background-color: #0b1120;
+    }
+
+    #glCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #glCanvas:active {
+      cursor: grabbing;
+    }
+
+    .info-box {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .info-box .coords {
+      font-family: monospace;
+      color: #38bdf8;
+      margin-top: 4px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .cam-buttons {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dpad-box {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .dpad-title {
+      font-size: 11px;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      gap: 6px;
+      direction: ltr;
+    }
+
+    .dpad-grid button {
+      height: 38px;
+      padding: 0;
+      font-weight: bold;
+    }
+
+    .btn-forward {
+      background-color: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .btn-jump {
+      background-color: #b45309;
+      border-color: #f59e0b;
+    }
+
+    aside.controls-panel {
+      width: 320px;
+      background-color: #1f2937;
+      border-right: 1px solid #374151;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-group {
+      background-color: #111827;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .panel-group h2 {
+      font-size: 14px;
+      margin-bottom: 10px;
+      color: #e5e7eb;
+    }
+
+    .anim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .slider-row {
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+
+    .slider-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      color: #d1d5db;
+    }
+
+    .slider-label span.val {
+      font-family: monospace;
+      color: #38bdf8;
+      direction: ltr;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+    }
+
+    .joints-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        flex-direction: column;
+      }
+      .canvas-section {
+        min-height: 420px;
+      }
+      aside.controls-panel {
+        width: 100%;
+        border-right: none;
+        border-top: 1px solid #374151;
+        max-height: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>مشروع الجرافيك: روبوت ثلاثي الأبعاد (WebGL)</h1>
+      <p>روبوت مكون من أجزاء مترابطة يتحرك في جميع الاتجاهات</p>
+    </div>
+    <div class="top-actions">
+      <span id="statusBadge" class="status-text">جاهز للحركة</span>
+      <button id="btnResetAll">إعادة ضبط</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="canvas-section">
+      <canvas id="glCanvas"></canvas>
+
+      <div class="info-box">
+        <div>اسحب بالماوس لتدوير الكاميرا • البكرة للتقريب</div>
+        <div id="coordsReadout" class="coords">X: 0.00 | Z: 0.00 | Rot: 0°</div>
+      </div>
+
+      <div class="cam-buttons">
+        <button class="cam-btn active" data-cam="iso">منظور 3D</button>
+        <button class="cam-btn" data-cam="front">أمامي</button>
+        <button class="cam-btn" data-cam="side">جانبي</button>
+        <button class="cam-btn" data-cam="top">علوي</button>
+      </div>
+
+      <div class="dpad-box">
+        <div class="dpad-title">التحكم بالاتجاه (أو W A S D)</div>
+        <div class="dpad-grid">
+          <button class="move-btn" data-move="strafeLeft" title="حركة لليسار (Q)">Q ↖</button>
+          <button class="move-btn btn-forward" data-move="forward" title="للأمام (W)">▲</button>
+          <button class="move-btn" data-move="strafeRight" title="حركة لليمين (E)">↗ E</button>
+
+          <button class="move-btn" data-move="turnLeft" title="دوران يسار (A)">↺</button>
+          <button class="move-btn btn-jump" data-move="jump" title="قفز (Space)">قفز</button>
+          <button class="move-btn" data-move="turnRight" title="دوران يمين (D)">↻</button>
+
+          <div></div>
+          <button class="move-btn" data-move="backward" title="للخلف (S)">▼</button>
+          <div></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="controls-panel">
+      <div class="panel-group">
+        <h2>الحركات التلقائية</h2>
+        <div class="anim-grid">
+          <button class="anim-btn active" data-anim="idle">وقوف (Idle)</button>
+          <button class="anim-btn" data-anim="autoWalk">مشي تلقائي</button>
+          <button class="anim-btn" data-anim="wave">تلويح باليد</button>
+          <button class="anim-btn" data-anim="dance">تحية / حركة</button>
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <h2>إعدادات الحركة</h2>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>السرعة</span>
+            <span id="speedVal" class="val">1.0x</span>
+          </div>
+          <input id="speedSlider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <h2>تحريك المفاصل يدوياً (بالدرجات)</h2>
+        <div class="slider-row">
+          <div class="slider-label"><span>دوران الرأس</span><span id="valHeadY" class="val">0°</span></div>
+          <input id="slHeadY" type="range" min="-60" max="60" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>دوران الجذع</span><span id="valTorsoY" class="val">0°</span></div>
+          <input id="slTorsoY" type="range" min="-45" max="45" value="0" />
+        </div>
+
+        <div class="joints-two-col">
+          <div class="slider-row">
+            <div class="slider-label"><span>الكتف الأيمن</span><span id="valRShoulder" class="val">0°</span></div>
+            <input id="slRShoulder" type="range" min="-150" max="90" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الكتف الأيسر</span><span id="valLShoulder" class="val">0°</span></div>
+            <input id="slLShoulder" type="range" min="-150" max="90" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الكوع الأيمن</span><span id="valRElbow" class="val">-15°</span></div>
+            <input id="slRElbow" type="range" min="-120" max="0" value="-15" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الكوع الأيسر</span><span id="valLElbow" class="val">-15°</span></div>
+            <input id="slLElbow" type="range" min="-120" max="0" value="-15" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الفخذ الأيمن</span><span id="valRHip" class="val">0°</span></div>
+            <input id="slRHip" type="range" min="-70" max="70" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الفخذ الأيسر</span><span id="valLHip" class="val">0°</span></div>
+            <input id="slLHip" type="range" min="-70" max="70" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الركبة اليمنى</span><span id="valRKnee" class="val">0°</span></div>
+            <input id="slRKnee" type="range" min="0" max="100" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-label"><span>الركبة اليسرى</span><span id="valLKnee" class="val">0°</span></div>
+            <input id="slLKnee" type="range" min="0" max="100" value="0" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. تهيئة WebGL والشيدرز (Vertex & Fragment)
+    // ==========================================
+    const canvas = document.getElementById('glCanvas');
+    const gl = canvas.getContext('webgl');
+    const coordsReadout = document.getElementById('coordsReadout');
+    const statusBadge = document.getElementById('statusBadge');
+
+    if (!gl) {
+      statusBadge.textContent = 'المتصفح لا يدعم WebGL';
+    } else {
+      const vsSource = `
+        attribute vec3 aPosition;
+        attribute vec3 aNormal;
+        uniform mat4 uModelViewMatrix;
+        uniform mat4 uProjectionMatrix;
+        uniform mat4 uModelMatrix;
+        varying vec3 vNormal;
+        void main(void) {
+          gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(aPosition, 1.0);
+          vNormal = mat3(uModelMatrix) * aNormal;
+        }
+      `;
+
+      const fsSource = `
+        precision mediump float;
+        uniform vec3 uColor;
+        uniform float uAmbient;
+        varying vec3 vNormal;
+        void main(void) {
+          vec3 lightDir = normalize(vec3(0.5, 0.9, 0.6));
+          float diff = max(dot(normalize(vNormal), lightDir), 0.0);
+          vec3 finalColor = uColor * (uAmbient + diff * 0.72);
+          gl_FragColor = vec4(finalColor, 1.0);
+        }
+      `;
+
+      function compileShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        return shader;
+      }
+
+      const program = gl.createProgram();
+      gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+
+      const aPosition = gl.getAttribLocation(program, 'aPosition');
+      const aNormal = gl.getAttribLocation(program, 'aNormal');
+      const uModelViewMatrix = gl.getUniformLocation(program, 'uModelViewMatrix');
+      const uProjectionMatrix = gl.getUniformLocation(program, 'uProjectionMatrix');
+      const uModelMatrix = gl.getUniformLocation(program, 'uModelMatrix');
+      const uColor = gl.getUniformLocation(program, 'uColor');
+      const uAmbient = gl.getUniformLocation(program, 'uAmbient');
+
+      // ==========================================
+      // 2. بيانات المكعب (Unit Cube) وخطوط الأرضية
+      // ==========================================
+      const cubePositions = new Float32Array([
+        // أمام
+        -0.5, -0.5,  0.5,   0.5, -0.5,  0.5,   0.5,  0.5,  0.5,
+        -0.5, -0.5,  0.5,   0.5,  0.5,  0.5,  -0.5,  0.5,  0.5,
+        // خلف
+        -0.5, -0.5, -0.5,  -0.5,  0.5, -0.5,   0.5,  0.5, -0.5,
+        -0.5, -0.5, -0.5,   0.5,  0.5, -0.5,   0.5, -0.5, -0.5,
+        // أعلى
+        -0.5,  0.5, -0.5,  -0.5,  0.5,  0.5,   0.5,  0.5,  0.5,
+        -0.5,  0.5, -0.5,   0.5,  0.5,  0.5,   0.5,  0.5, -0.5,
+        // أسفل
+        -0.5, -0.5, -0.5,   0.5, -0.5, -0.5,   0.5, -0.5,  0.5,
+        -0.5, -0.5, -0.5,   0.5, -0.5,  0.5,  -0.5, -0.5,  0.5,
+        // يمين
+         0.5, -0.5, -0.5,   0.5,  0.5, -0.5,   0.5,  0.5,  0.5,
+         0.5, -0.5, -0.5,   0.5,  0.5,  0.5,   0.5, -0.5,  0.5,
+        // يسار
+        -0.5, -0.5, -0.5,  -0.5, -0.5,  0.5,  -0.5,  0.5,  0.5,
+        -0.5, -0.5, -0.5,  -0.5,  0.5,  0.5,  -0.5,  0.5, -0.5
+      ]);
+
+      const cubeNormals = new Float32Array([
+        0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
+        0, 0,-1,  0, 0,-1,  0, 0,-1,  0, 0,-1,  0, 0,-1,  0, 0,-1,
+        0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,
+        0,-1, 0,  0,-1, 0,  0,-1, 0,  0,-1, 0,  0,-1, 0,  0,-1, 0,
+        1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0,
+       -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0
+      ]);
+
+      const posBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, cubePositions, gl.STATIC_DRAW);
+
+      const normBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, cubeNormals, gl.STATIC_DRAW);
+
+      // شبكة الأرضية (Grid)
+      const gridPoints = [];
+      const gridNormals = [];
+      const gridSize = 14;
+      for (let i = -gridSize; i <= gridSize; i++) {
+        gridPoints.push(i, 0.01, -gridSize, i, 0.01, gridSize);
+        gridPoints.push(-gridSize, 0.01, i, gridSize, 0.01, i);
+        for (let k = 0; k < 4; k++) gridNormals.push(0, 1, 0);
+      }
+
+      const gridPosBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridPosBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gridPoints), gl.STATIC_DRAW);
+
+      const gridNormBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridNormBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gridNormals), gl.STATIC_DRAW);
+
+      // ==========================================
+      // 3. دوال المصفوفات (4x4 Column-Major)
+      // ==========================================
+      function mat4Identity() {
+        return new Float32Array([
+          1, 0, 0, 0,
+          0, 1, 0, 0,
+          0, 0, 1, 0,
+          0, 0, 0, 1
+        ]);
+      }
+
+      function mat4Multiply(a, b) {
+        const out = new Float32Array(16);
+        for (let col = 0; col < 4; col++) {
+          for (let row = 0; row < 4; row++) {
+            out[col * 4 + row] =
+              a[0 * 4 + row] * b[col * 4 + 0] +
+              a[1 * 4 + row] * b[col * 4 + 1] +
+              a[2 * 4 + row] * b[col * 4 + 2] +
+              a[3 * 4 + row] * b[col * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function mat4Translate(m, x, y, z) {
+        const t = mat4Identity();
+        t[12] = x;
+        t[13] = y;
+        t[14] = z;
+        return mat4Multiply(m, t);
+      }
+
+      function mat4Scale(m, x, y, z) {
+        const s = mat4Identity();
+        s[0] = x;
+        s[5] = y;
+        s[10] = z;
+        return mat4Multiply(m, s);
+      }
+
+      function mat4RotateX(m, rad) {
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const r = mat4Identity();
+        r[5] = c; r[6] = s;
+        r[9] = -s; r[10] = c;
+        return mat4Multiply(m, r);
+      }
+
+      function mat4RotateY(m, rad) {
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const r = mat4Identity();
+        r[0] = c; r[2] = -s;
+        r[8] = s; r[10] = c;
+        return mat4Multiply(m, r);
+      }
+
+      function mat4RotateZ(m, rad) {
+        const c = Math.cos(rad), s = Math.sin(rad);
+        const r = mat4Identity();
+        r[0] = c; r[1] = s;
+        r[4] = -s; r[5] = c;
+        return mat4Multiply(m, r);
+      }
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad / 2);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function mat4LookAt(eye, center, up) {
+        let zx = eye[0] - center[0];
+        let zy = eye[1] - center[1];
+        let zz = eye[2] - center[2];
+        const zLen = Math.hypot(zx, zy, zz) || 1;
+        zx /= zLen; zy /= zLen; zz /= zLen;
+
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        const xLen = Math.hypot(xx, xy, xz) || 1;
+        xx /= xLen; xy /= xLen; xz /= xLen;
+
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      }
+
+      // ==========================================
+      // 4. دوال الرسم (Draw Helpers)
+      // ==========================================
+      let currentViewMatrix = mat4Identity();
+
+      function drawBox(modelMatrix, sx, sy, sz, color, ambient = 0.38) {
+        const scaled = mat4Scale(modelMatrix, sx, sy, sz);
+        const mv = mat4Multiply(currentViewMatrix, scaled);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(aPosition);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer);
+        gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(aNormal);
+
+        gl.uniformMatrix4fv(uModelMatrix, false, scaled);
+        gl.uniformMatrix4fv(uModelViewMatrix, false, mv);
+        gl.uniform3fv(uColor, color);
+        gl.uniform1f(uAmbient, ambient);
+        gl.drawArrays(gl.TRIANGLES, 0, 36);
+      }
+
+      function drawFloorGrid() {
+        // أرضية داكنة
+        drawBox(mat4Translate(mat4Identity(), 0, -0.05, 0), 28, 0.1, 28, [0.07, 0.1, 0.18], 0.6);
+
+        // خطوط الشبكة
+        const model = mat4Identity();
+        const mv = mat4Multiply(currentViewMatrix, model);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gridPosBuffer);
+        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(aPosition);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, gridNormBuffer);
+        gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(aNormal);
+
+        gl.uniformMatrix4fv(uModelMatrix, false, model);
+        gl.uniformMatrix4fv(uModelViewMatrix, false, mv);
+        gl.uniform3fv(uColor, [0.22, 0.45, 0.65]);
+        gl.uniform1f(uAmbient, 0.9);
+        gl.drawArrays(gl.LINES, 0, gridPoints.length / 3);
+      }
+
+      // ==========================================
+      // 5. حالة الروبوت والتحكم بالماوس والكيبورد
+      // ==========================================
+      const robot = {
+        x: 0, y: 0, z: 0, rotY: 0,
+        jumpVel: 0,
+        pelvisY: 1.55,
+        headY: 0, torsoY: 0,
+        rShoulderX: 0, rShoulderZ: -0.06, rElbowX: -0.25,
+        lShoulderX: 0, lShoulderZ: 0.06, lElbowX: -0.25,
+        rHipX: 0, rKneeX: 0,
+        lHipX: 0, lKneeX: 0
+      };
+
+      const COLORS = {
+        blue:   [0.23, 0.51, 0.96],
+        dark:   [0.14, 0.19, 0.28],
+        joint:  [0.60, 0.67, 0.75],
+        amber:  [0.96, 0.62, 0.04],
+        cyan:   [0.22, 0.80, 0.98]
+      };
+
+      function renderRobot() {
+        let root = mat4Translate(mat4Identity(), robot.x, robot.y, robot.z);
+        root = mat4RotateY(root, robot.rotY);
+
+        // الحوض (Pelvis)
+        const pelvis = mat4Translate(root, 0, robot.pelvisY, 0);
+        drawBox(pelvis, 0.92, 0.24, 0.52, COLORS.dark);
+
+        // الجذع (Torso)
+        let torso = mat4Translate(pelvis, 0, 0.12, 0);
+        torso = mat4RotateY(torso, robot.torsoY);
+        drawBox(mat4Translate(torso, 0, 0.55, 0), 1.12, 1.05, 0.60, COLORS.blue);
+        // شاشة الصدر والظهر
+        drawBox(mat4Translate(torso, 0, 0.65, 0.32), 0.44, 0.28, 0.06, COLORS.cyan, 0.75);
+        drawBox(mat4Translate(torso, 0, 0.55, -0.34), 0.65, 0.78, 0.16, COLORS.dark);
+
+        // الرأس (Head)
+        let head = mat4Translate(torso, 0, 1.15, 0);
+        head = mat4RotateY(head, robot.headY);
+        drawBox(mat4Translate(head, 0, 0.06, 0), 0.24, 0.16, 0.24, COLORS.joint);
+        drawBox(mat4Translate(head, 0, 0.38, 0), 0.66, 0.52, 0.54, COLORS.blue);
+        // العيون والهوائي
+        drawBox(mat4Translate(head, 0, 0.42, 0.28), 0.48, 0.16, 0.05, COLORS.dark);
+        drawBox(mat4Translate(head, -0.14, 0.42, 0.30), 0.12, 0.08, 0.05, COLORS.cyan, 0.85);
+        drawBox(mat4Translate(head,  0.14, 0.42, 0.30), 0.12, 0.08, 0.05, COLORS.cyan, 0.85);
+        drawBox(mat4Translate(head, 0, 0.75, 0), 0.05, 0.22, 0.05, COLORS.joint);
+        drawBox(mat4Translate(head, 0, 0.89, 0), 0.12, 0.12, 0.12, COLORS.amber, 0.6);
+
+        // الذراع الأيمن والأيسر
+        function drawArm(side, shX, shZ, elX) {
+          let shoulder = mat4Translate(torso, side * 0.72, 0.96, 0);
+          shoulder = mat4RotateZ(shoulder, shZ);
+          shoulder = mat4RotateX(shoulder, shX);
+          drawBox(shoulder, 0.22, 0.22, 0.22, COLORS.joint);
+          drawBox(mat4Translate(shoulder, 0, -0.28, 0), 0.24, 0.50, 0.24, COLORS.dark);
+
+          let elbow = mat4Translate(shoulder, 0, -0.56, 0);
+          elbow = mat4RotateX(elbow, elX);
+          drawBox(elbow, 0.20, 0.20, 0.20, COLORS.joint);
+          drawBox(mat4Translate(elbow, 0, -0.25, 0), 0.20, 0.46, 0.20, COLORS.blue);
+          drawBox(mat4Translate(elbow, 0, -0.54, 0.02), 0.18, 0.16, 0.22, COLORS.amber);
+        }
+
+        drawArm(-1, robot.rShoulderX, robot.rShoulderZ, robot.rElbowX);
+        drawArm( 1, robot.lShoulderX, robot.lShoulderZ, robot.lElbowX);
+
+        // الساق اليمنى واليسرى
+        function drawLeg(side, hipX, kneeX) {
+          let hip = mat4Translate(pelvis, side * 0.28, -0.10, 0);
+          hip = mat4RotateX(hip, hipX);
+          drawBox(hip, 0.24, 0.24, 0.24, COLORS.joint);
+          drawBox(mat4Translate(hip, 0, -0.34, 0), 0.28, 0.62, 0.28, COLORS.dark);
+
+          let knee = mat4Translate(hip, 0, -0.68, 0);
+          knee = mat4RotateX(knee, kneeX);
+          drawBox(knee, 0.22, 0.22, 0.22, COLORS.joint);
+          drawBox(mat4Translate(knee, 0, -0.34, 0), 0.24, 0.60, 0.25, COLORS.blue);
+          drawBox(mat4Translate(knee, 0, -0.70, 0.08), 0.28, 0.16, 0.44, COLORS.amber);
+        }
+
+        drawLeg(-1, robot.rHipX, robot.rKneeX);
+        drawLeg( 1, robot.lHipX, robot.lKneeX);
+      }
+
+      // الكاميرا
+      let camTheta = 0.65;
+      let camPhi = 0.40;
+      let camDist = 7.5;
+      let isDragging = false;
+      let prevPos = { x: 0, y: 0 };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevPos = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        camTheta -= (e.clientX - prevPos.x) * 0.008;
+        camPhi = Math.max(0.08, Math.min(1.35, camPhi + (e.clientY - prevPos.y) * 0.008));
+        prevPos = { x: e.clientX, y: e.clientY };
+      });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camDist = Math.max(3.5, Math.min(16, camDist + e.deltaY * 0.005));
+      }, { passive: false });
+
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const mode = btn.dataset.cam;
+          if (mode === 'iso') { camTheta = 0.65; camPhi = 0.40; camDist = 7.5; }
+          if (mode === 'front') { camTheta = robot.rotY; camPhi = 0.22; camDist = 7.0; }
+          if (mode === 'side') { camTheta = robot.rotY + Math.PI / 2; camPhi = 0.22; camDist = 7.0; }
+          if (mode === 'top') { camTheta = robot.rotY; camPhi = 1.32; camDist = 9.0; }
+        });
+      });
+
+      // التحكم بالحركة والمفاصل
+      const keys = {};
+      const activeMoves = new Set();
+      let animMode = 'idle';
+      let speedMult = 1.0;
+      let walkPhase = 0;
+
+      const degToRad = (d) => (d * Math.PI) / 180;
+
+      const sliders = {
+        headY: document.getElementById('slHeadY'),
+        torsoY: document.getElementById('slTorsoY'),
+        rShoulder: document.getElementById('slRShoulder'),
+        lShoulder: document.getElementById('slLShoulder'),
+        rElbow: document.getElementById('slRElbow'),
+        lElbow: document.getElementById('slLElbow'),
+        rHip: document.getElementById('slRHip'),
+        lHip: document.getElementById('slLHip'),
+        rKnee: document.getElementById('slRKnee'),
+        lKnee: document.getElementById('slLKnee')
+      };
+
+      const labels = {
+        headY: document.getElementById('valHeadY'),
+        torsoY: document.getElementById('valTorsoY'),
+        rShoulder: document.getElementById('valRShoulder'),
+        lShoulder: document.getElementById('valLShoulder'),
+        rElbow: document.getElementById('valRElbow'),
+        lElbow: document.getElementById('valLElbow'),
+        rHip: document.getElementById('valRHip'),
+        lHip: document.getElementById('valLHip'),
+        rKnee: document.getElementById('valRKnee'),
+        lKnee: document.getElementById('valLKnee')
+      };
+
+      function syncLabels() {
+        Object.keys(sliders).forEach((k) => {
+          labels[k].textContent = sliders[k].value + '°';
+        });
+      }
+
+      Object.values(sliders).forEach((sl) => {
+        sl.addEventListener('input', () => {
+          animMode = 'manual';
+          document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
+          syncLabels();
+          statusBadge.textContent = 'تحكم يدوي بالمفاصل';
+        });
+      });
+
+      document.querySelectorAll('.anim-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.anim-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          animMode = btn.dataset.anim;
+          const names = { idle: 'وضع الوقوف', autoWalk: 'مشي تلقائي', wave: 'تلويح باليد', dance: 'حركة استعراضية' };
+          statusBadge.textContent = names[animMode] || 'جاهز';
+        });
+      });
+
+      const speedSlider = document.getElementById('speedSlider');
+      const speedVal = document.getElementById('speedVal');
+      speedSlider.addEventListener('input', () => {
+        speedMult = Number(speedSlider.value);
+        speedVal.textContent = speedMult.toFixed(1) + 'x';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+        keys[k] = true;
+        if (k === ' ' && robot.y <= 0.001) robot.jumpVel = 5.5;
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      document.querySelectorAll('.move-btn').forEach((btn) => {
+        const act = btn.dataset.move;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (act === 'jump') {
+            if (robot.y <= 0.001) robot.jumpVel = 5.5;
+          } else {
+            activeMoves.add(act);
+          }
+        });
+        const stop = () => activeMoves.delete(act);
+        btn.addEventListener('pointerup', stop);
+        btn.addEventListener('pointerleave', stop);
+        btn.addEventListener('pointercancel', stop);
+      });
+
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        robot.x = 0; robot.y = 0; robot.z = 0; robot.rotY = 0; robot.jumpVel = 0;
+        animMode = 'idle';
+        document.querySelectorAll('.anim-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.anim === 'idle');
+        });
+        sliders.headY.value = 0;
+        sliders.torsoY.value = 0;
+        sliders.rShoulder.value = 0;
+        sliders.lShoulder.value = 0;
+        sliders.rElbow.value = -15;
+        sliders.lElbow.value = -15;
+        sliders.rHip.value = 0;
+        sliders.lHip.value = 0;
+        sliders.rKnee.value = 0;
+        sliders.lKnee.value = 0;
+        syncLabels();
+        statusBadge.textContent = 'تمت إعادة الضبط';
+      });
+
+      // ضبط حجم الـ Canvas
+      function resizeCanvas() {
+        const parent = canvas.parentElement;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = parent.clientWidth;
+        const h = parent.clientHeight || 420;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ==========================================
+      // 6. حلقة الرسم والحركة (Render Loop)
+      // ==========================================
+      let lastTime = performance.now();
+      function loop(now) {
+        requestAnimationFrame(loop);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        const moveSpeed = 3.2 * speedMult;
+        const rotSpeed = 2.4 * speedMult;
+
+        let forward = 0, strafe = 0, turn = 0;
+        if (keys['w'] || keys['arrowup'] || activeMoves.has('forward')) forward += 1;
+        if (keys['s'] || keys['arrowdown'] || activeMoves.has('backward')) forward -= 1;
+        if (keys['a'] || keys['arrowleft'] || activeMoves.has('turnLeft')) turn += 1;
+        if (keys['d'] || keys['arrowright'] || activeMoves.has('turnRight')) turn -= 1;
+        if (keys['q'] || activeMoves.has('strafeLeft')) strafe += 1;
+        if (keys['e'] || activeMoves.has('strafeRight')) strafe -= 1;
+
+        if (animMode === 'autoWalk' && forward === 0 && strafe === 0) {
+          forward = 0.85;
+          turn = 0.45;
+        }
+
+        robot.rotY += turn * rotSpeed * dt;
+        const sinY = Math.sin(robot.rotY);
+        const cosY = Math.cos(robot.rotY);
+
+        robot.x += (sinY * forward + cosY * strafe) * moveSpeed * dt;
+        robot.z += (cosY * forward - sinY * strafe) * moveSpeed * dt;
+        robot.x = Math.max(-12, Math.min(12, robot.x));
+        robot.z = Math.max(-12, Math.min(12, robot.z));
+
+        if (robot.y > 0 || robot.jumpVel > 0) {
+          robot.y += robot.jumpVel * dt;
+          robot.jumpVel -= 15 * dt;
+          if (robot.y <= 0) { robot.y = 0; robot.jumpVel = 0; }
+        }
+
+        const isMoving = Math.abs(forward) > 0.01 || Math.abs(strafe) > 0.01 || Math.abs(turn) > 0.01;
+        const t = now * 0.001 * speedMult;
+
+        if (animMode === 'manual' && !isMoving) {
+          robot.pelvisY = 1.55;
+          robot.headY = degToRad(Number(sliders.headY.value));
+          robot.torsoY = degToRad(Number(sliders.torsoY.value));
+          robot.rShoulderX = degToRad(Number(sliders.rShoulder.value));
+          robot.lShoulderX = degToRad(Number(sliders.lShoulder.value));
+          robot.rShoulderZ = 0;
+          robot.lShoulderZ = 0;
+          robot.rElbowX = degToRad(Number(sliders.rElbow.value));
+          robot.lElbowX = degToRad(Number(sliders.lElbow.value));
+          robot.rHipX = degToRad(Number(sliders.rHip.value));
+          robot.lHipX = degToRad(Number(sliders.lHip.value));
+          robot.rKneeX = degToRad(Number(sliders.rKnee.value));
+          robot.lKneeX = degToRad(Number(sliders.lKnee.value));
+        } else if (isMoving) {
+          walkPhase += dt * 8 * speedMult;
+          const swing = Math.sin(walkPhase) * 0.65;
+          robot.rHipX = swing;
+          robot.lHipX = -swing;
+          robot.rKneeX = Math.max(0, -swing * 0.9);
+          robot.lKneeX = Math.max(0, swing * 0.9);
+          robot.rShoulderX = -swing * 0.75;
+          robot.lShoulderX = swing * 0.75;
+          robot.rShoulderZ = 0;
+          robot.lShoulderZ = 0;
+          robot.rElbowX = -0.35;
+          robot.lElbowX = -0.35;
+          robot.torsoY = Math.sin(walkPhase) * 0.08;
+          robot.headY = 0;
+          robot.pelvisY = 1.55 + Math.abs(Math.cos(walkPhase)) * 0.05;
+        } else if (animMode === 'wave') {
+          robot.pelvisY = 1.55;
+          robot.rHipX = 0; robot.lHipX = 0; robot.rKneeX = 0; robot.lKneeX = 0;
+          robot.lShoulderX = 0; robot.lShoulderZ = 0.06; robot.lElbowX = -0.25;
+          robot.rShoulderX = -2.4;
+          robot.rShoulderZ = -0.35 + Math.sin(t * 6) * 0.25;
+          robot.rElbowX = -0.5 + Math.sin(t * 6) * 0.2;
+          robot.headY = Math.sin(t * 2) * 0.2;
+          robot.torsoY = 0;
+        } else if (animMode === 'dance') {
+          robot.pelvisY = 1.55 + Math.abs(Math.sin(t * 4)) * 0.12;
+          robot.torsoY = Math.sin(t * 2.5) * 0.35;
+          robot.headY = -Math.sin(t * 2.5) * 0.3;
+          robot.rShoulderX = -1.2 + Math.sin(t * 5) * 0.6;
+          robot.lShoulderX = -1.2 - Math.sin(t * 5) * 0.6;
+          robot.rShoulderZ = -0.3;
+          robot.lShoulderZ = 0.3;
+          robot.rElbowX = -0.8;
+          robot.lElbowX = -0.8;
+          robot.rHipX = Math.sin(t * 4) * 0.2;
+          robot.lHipX = -Math.sin(t * 4) * 0.2;
+          robot.rKneeX = 0.2;
+          robot.lKneeX = 0.2;
+        } else {
+          robot.pelvisY = 1.55 + Math.sin(t * 2) * 0.025;
+          robot.torsoY = Math.sin(t * 0.8) * 0.04;
+          robot.headY = Math.sin(t * 1.1) * 0.12;
+          robot.rShoulderX = Math.sin(t * 2) * 0.04;
+          robot.lShoulderX = -Math.sin(t * 2) * 0.04;
+          robot.rShoulderZ = -0.06;
+          robot.lShoulderZ = 0.06;
+          robot.rElbowX = -0.2;
+          robot.lElbowX = -0.2;
+          robot.rHipX = 0; robot.lHipX = 0; robot.rKneeX = 0; robot.lKneeX = 0;
+        }
+
+        const rotDeg = Math.round(((robot.rotY * 180) / Math.PI) % 360);
+        coordsReadout.textContent = `X: ${robot.x.toFixed(2)} | Z: ${robot.z.toFixed(2)} | Rot: ${rotDeg}°`;
+
+        // مسح الشاشة وتجهيز الكاميرا
+        gl.clearColor(0.04, 0.07, 0.13, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+
+        const aspect = canvas.width / Math.max(canvas.height, 1);
+        const proj = mat4Perspective(degToRad(45), aspect, 0.1, 100.0);
+        gl.uniformMatrix4fv(uProjectionMatrix, false, proj);
+
+        const target = [robot.x, 1.6, robot.z];
+        const eye = [
+          target[0] + camDist * Math.sin(camTheta) * Math.cos(camPhi),
+          target[1] + camDist * Math.sin(camPhi),
+          target[2] + camDist * Math.cos(camTheta) * Math.cos(camPhi)
+        ];
+        currentViewMatrix = mat4LookAt(eye, target, [0, 1, 0]);
+
+        drawFloorGrid();
+        renderRobot();
+      }
+
+      syncLabels();
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
